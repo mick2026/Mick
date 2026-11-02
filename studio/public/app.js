@@ -104,6 +104,10 @@ function aggiornaTestata() {
   const chip = $("#chip-profilo");
   chip.hidden = !p;
   if (p) chip.textContent = `👤 ${p.nome}`;
+  // L'amministratore vede sempre la scorciatoia, con il numero di iscrizioni da approvare.
+  const adm = $("#chip-admin");
+  adm.hidden = !io?.admin;
+  if (io?.admin) adm.textContent = io.inAttesa ? `🛠️ ${io.inAttesa}` : "🛠️";
 }
 
 // ---------- accesso ----------
@@ -863,7 +867,16 @@ async function router() {
 
   menu.hidden = true;
   aggiornaTestata();
-  if (!pref("sessione")) return vistaLogin();
+  if (!pref("sessione")) {
+    // Ricorda dove si voleva andare (es. #/admin dal link nell'email): dopo l'accesso ci si torna.
+    if (vista) pref("dopoAccesso", location.hash);
+    return vistaLogin();
+  }
+  const dopo = pref("dopoAccesso");
+  if (dopo) {
+    pref("dopoAccesso", null);
+    if (dopo !== location.hash) return void (location.hash = dopo);
+  }
   try {
     if (!io) await aggiornaIo();
   } catch (e) {
