@@ -1,0 +1,480 @@
+<title>Valutazione Nema AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: riepilogo con forchetta in alto, poi i due metodi affiancati (impilati su telefono), poi simulatore del round e confronto. */
+  :root{
+    --bg:#F3F5F2;
+    --surface:#FFFFFF;
+    --ink:#15212A;
+    --ink-2:#4B5963;
+    --line:#D7DDDA;
+    --track:#E4E9E6;
+    --berkus:#1E5BBD;
+    --berkus-soft:#E3ECFA;
+    --score:#A86400;
+    --score-soft:#F8ECD9;
+    --note:#6A4A00;
+    --font-display:'Newsreader', Georgia, 'Times New Roman', serif;
+    --font-body:'IBM Plex Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0E151A; --surface:#162027; --ink:#E5EBED; --ink-2:#9CAAB2; --line:#2A3741; --track:#24313A;
+      --berkus:#86AEF2; --berkus-soft:#1B2C47; --score:#E6A64A; --score-soft:#3A2B14; --note:#E6C27A;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0E151A; --surface:#162027; --ink:#E5EBED; --ink-2:#9CAAB2; --line:#2A3741; --track:#24313A;
+    --berkus:#86AEF2; --berkus-soft:#1B2C47; --score:#E6A64A; --score-soft:#3A2B14; --note:#E6C27A;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:grid;gap:40px}
+  h1,h2,h3{font-family:var(--font-display);font-weight:600;text-wrap:balance;margin:0;line-height:1.15}
+  h1{font-size:clamp(28px,4.5vw,40px)}
+  h2{font-size:24px}
+  h3{font-size:17px;font-family:var(--font-body)}
+  p{margin:0}
+  .eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+  .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+  .muted{color:var(--ink-2)}
+  .intro{display:grid;gap:12px;max-width:68ch}
+
+  /* Riepilogo */
+  .summary{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;display:grid;gap:24px}
+  .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .total{display:grid;gap:4px;min-width:0}
+  .total .label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+  .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .dot.b{background:var(--berkus)} .dot.s{background:var(--score)} .dot.m{background:var(--ink)}
+  .total .value{font-family:var(--font-mono);font-size:clamp(20px,3.2vw,30px);font-weight:500;font-variant-numeric:tabular-nums}
+  .total .sub{font-size:13px;color:var(--ink-2)}
+  .scale{position:relative;height:64px}
+  .scale .bar{position:absolute;left:0;right:0;top:26px;height:6px;border-radius:3px;background:var(--track)}
+  .scale .range{position:absolute;top:26px;height:6px;background:var(--ink-2);opacity:.35;border-radius:3px}
+  .marker{position:absolute;top:18px;width:2px;height:22px;transform:translateX(-1px)}
+  .marker.b{background:var(--berkus)} .marker.s{background:var(--score)} .marker.m{background:var(--ink);height:14px;top:22px}
+  .tick{position:absolute;top:44px;font-family:var(--font-mono);font-size:11px;color:var(--ink-2);transform:translateX(-50%);white-space:nowrap}
+  .tick:first-child{transform:none}
+  .tick.last{transform:translateX(-100%)}
+  .gapnote{font-size:14px;color:var(--ink-2)}
+
+  /* Metodi */
+  .methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+  .method{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;display:grid;gap:20px;min-width:0}
+  .method header{display:grid;gap:8px}
+  .method.b header .eyebrow{color:var(--berkus)}
+  .method.s header .eyebrow{color:var(--score)}
+  .param{display:grid;gap:6px}
+  .param label{font-size:13px;font-weight:600}
+  .param .hint{font-size:13px;color:var(--ink-2)}
+  select,input[type=number],input[type=text]{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+  input[type=number]{font-family:var(--font-mono)}
+  .factors{display:grid;gap:0;border-top:1px solid var(--line)}
+  .factor{display:grid;gap:8px;padding-block:16px;border-bottom:1px solid var(--line)}
+  .factor-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .factor-head h3{min-width:0}
+  .factor-head .num{font-size:14px;white-space:nowrap}
+  .factor .desc{font-size:13px;color:var(--ink-2)}
+  .factor .level{font-size:13px;color:var(--ink)}
+  input[type=range]{width:100%;accent-color:var(--berkus)}
+  .method.s input[type=range]{accent-color:var(--score)}
+  input[type=text].why{font-size:13px;padding:6px 8px;background:transparent}
+  .result{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 16px;border-radius:8px}
+  .method.b .result{background:var(--berkus-soft)}
+  .method.s .result{background:var(--score-soft)}
+  .result .value{font-family:var(--font-mono);font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+  .weights-warn{font-size:13px;color:var(--note)}
+
+  /* Round */
+  .round{display:grid;gap:16px}
+  .round-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;max-width:640px}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+  table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+  th,td{padding:12px 16px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);font-family:var(--font-mono)}
+  tbody tr:last-child td{border-bottom:0}
+  td.num{font-family:var(--font-mono)}
+
+  /* Confronto */
+  .compare{display:grid;gap:16px}
+  .compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+  .compare-grid section{display:grid;gap:10px;align-content:start;min-width:0}
+  .compare-grid ul{margin:0;padding-left:18px;display:grid;gap:6px}
+  .compare-grid h3 .tag{font-family:var(--font-mono);font-size:12px;font-weight:500;margin-left:6px}
+  .verdict{border-left:3px solid var(--ink);padding:4px 0 4px 16px;max-width:72ch;display:grid;gap:8px}
+
+  .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  button{font:inherit;font-size:14px;font-weight:500;padding:9px 16px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+  button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--berkus);outline-offset:2px}
+  .status{font-size:13px;color:var(--ink-2)}
+  textarea#copyFallback{width:100%;min-height:160px;font-family:var(--font-mono);font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px}
+  .foot{font-size:13px;color:var(--ink-2);max-width:80ch}
+
+  @media (max-width:820px){
+    .methods,.compare-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:520px){
+    .totals{grid-template-columns:1fr}
+    .summary,.method{padding:18px}
+  }
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <p class="eyebrow">Nema AI · valutazione pre-money · fase pre-ricavi</p>
+    <h1>Quanto vale Nema AI prima del primo round</h1>
+    <p class="muted">Due metodi per startup senza fatturato, calcolati sugli stessi dati. Muovete i cursori: i valori iniziali sono <strong>esempi da sostituire</strong> con la situazione reale di Nema AI. Le modifiche restano salvate in questo browser.</p>
+  </div>
+
+  <section class="summary" aria-label="Riepilogo">
+    <div class="totals">
+      <div class="total">
+        <span class="label"><span class="dot b"></span>Metodo Berkus</span>
+        <span class="value" id="sumBerkus">–</span>
+        <span class="sub" id="sumBerkusSub"></span>
+      </div>
+      <div class="total">
+        <span class="label"><span class="dot s"></span>Metodo Scorecard</span>
+        <span class="value" id="sumScore">–</span>
+        <span class="sub" id="sumScoreSub"></span>
+      </div>
+      <div class="total">
+        <span class="label"><span class="dot m"></span>Media dei due metodi</span>
+        <span class="value" id="sumMean">–</span>
+        <span class="sub">Base di partenza per la trattativa</span>
+      </div>
+    </div>
+    <div class="scale" id="scale" aria-hidden="true"></div>
+    <p class="gapnote" id="gapNote"></p>
+  </section>
+
+  <div class="methods">
+    <!-- BERKUS -->
+    <section class="method b" aria-labelledby="hBerkus">
+      <header>
+        <p class="eyebrow">Metodo 1</p>
+        <h2 id="hBerkus">Berkus</h2>
+        <p class="muted">Cinque elementi che riducono il rischio. Ognuno vale da zero fino a un tetto massimo. La valutazione è la somma dei cinque valori.</p>
+      </header>
+      <div class="param">
+        <label for="berkusMax">Valore massimo per elemento</label>
+        <select id="berkusMax">
+          <option value="250000">250.000 € (tetto totale 1,25 M€)</option>
+          <option value="300000">300.000 € (tetto totale 1,5 M€)</option>
+          <option value="400000" selected>400.000 € (tetto totale 2 M€)</option>
+          <option value="500000">500.000 € (tetto totale 2,5 M€, valori USA originali)</option>
+        </select>
+        <p class="hint">Berkus usava 500.000 $ per elemento. Per una startup italiana in fase pre-seed un tetto di 300–400 mila € è più realistico.</p>
+      </div>
+      <div class="factors" id="berkusFactors"></div>
+      <div class="result"><span>Valutazione Berkus</span><span class="value" id="berkusTotal">–</span></div>
+    </section>
+
+    <!-- SCORECARD -->
+    <section class="method s" aria-labelledby="hScore">
+      <header>
+        <p class="eyebrow">Metodo 2</p>
+        <h2 id="hScore">Scorecard</h2>
+        <p class="muted">Si parte dalla valutazione media di startup simili e la si corregge confrontando Nema AI su sette fattori pesati. 100% significa "nella media".</p>
+      </header>
+      <div class="param">
+        <label for="scoreBase">Valutazione pre-money media di startup comparabili (€)</label>
+        <input type="number" id="scoreBase" min="100000" step="50000" value="1200000">
+        <p class="hint">Esempio: startup italiane B2B software/IA in fase pre-seed, senza ricavi. Sostituitelo con dati di comparabili reali (round recenti su piattaforme di equity crowdfunding, report Italian Tech Alliance, acceleratori).</p>
+      </div>
+      <div class="factors" id="scoreFactors"></div>
+      <p class="weights-warn" id="weightsWarn" hidden></p>
+      <div class="result"><span>Valutazione Scorecard</span><span class="value" id="scoreTotal">–</span></div>
+    </section>
+  </div>
+
+  <section class="round" aria-labelledby="hRound">
+    <div class="intro">
+      <p class="eyebrow">Simulatore del round</p>
+      <h2 id="hRound">Quale quota cedete per la cifra che chiedete</h2>
+      <p class="muted">Quota all'investitore = investimento ÷ (pre-money + investimento). Una quota ragionevole per round è tra il 10% e il 25%.</p>
+    </div>
+    <div class="round-inputs">
+      <div class="param">
+        <label for="raise">Investimento richiesto (€)</label>
+        <input type="number" id="raise" min="10000" step="10000" value="300000">
+      </div>
+      <div class="param">
+        <label for="founders">Quota attuale dei fondatori (%)</label>
+        <input type="number" id="founders" min="1" max="100" step="1" value="100">
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Valutazione usata</th><th>Pre-money</th><th>Post-money</th><th>Quota investitore</th><th>Fondatori dopo</th><th>Esito</th></tr></thead>
+        <tbody id="roundRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="compare" aria-labelledby="hCompare">
+    <div class="intro">
+      <p class="eyebrow">Confronto</p>
+      <h2 id="hCompare">Quale metodo usare con gli investitori</h2>
+    </div>
+    <div class="compare-grid">
+      <section>
+        <h3><span class="dot b" style="display:inline-block"></span> Berkus</h3>
+        <ul>
+          <li><strong>Pro:</strong> semplice e veloce, non servono dati di mercato.</li>
+          <li><strong>Pro:</strong> pensato per la fase senza ricavi, mostra cosa manca per valere di più.</li>
+          <li><strong>Contro:</strong> il tetto è fisso e pensato per gli USA, va adattato.</li>
+          <li><strong>Contro:</strong> non misura esplicitamente la dimensione del mercato. Per un gestionale di filiera, con un mercato potenzialmente ampio, tende a sottovalutare.</li>
+        </ul>
+      </section>
+      <section>
+        <h3><span class="dot s" style="display:inline-block"></span> Scorecard</h3>
+        <ul>
+          <li><strong>Pro:</strong> è ancorato ai prezzi reali dei round di startup simili, quindi è più difendibile.</li>
+          <li><strong>Pro:</strong> considera mercato e concorrenza, punti forti di Nema AI (edilizia poco digitalizzata, molti gestionali generici).</li>
+          <li><strong>Contro:</strong> tutto dipende dalla valutazione media di partenza. Se il dato è debole, lo è anche il risultato.</li>
+          <li><strong>Contro:</strong> i pesi sono convenzionali e gli investitori possono contestarli.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="verdict">
+      <p><strong>Indicazione di lavoro:</strong> usare la Scorecard come riferimento principale, perché parla la stessa lingua degli investitori (comparabili di mercato), e il Berkus come verifica di prudenza. La richiesta si colloca nella forchetta tra i due valori. Se lo scarto supera il 30%, conviene rivedere la valutazione media di partenza o i punteggi più ottimisti.</p>
+      <p class="muted">La scelta definitiva la facciamo quando i valori iniziali saranno sostituiti con i dati reali di Nema AI.</p>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="primary" id="copyBtn" type="button">Copia riepilogo</button>
+    <button id="resetBtn" type="button">Ripristina valori di esempio</button>
+    <span class="status" id="status" role="status"></span>
+  </div>
+  <textarea id="copyFallback" hidden readonly aria-label="Riepilogo da copiare"></textarea>
+
+  <p class="foot">Strumento di lavoro, non una perizia. La valutazione finale si negozia con l'investitore e va condivisa con il commercialista, soprattutto per sovrapprezzo quote e aspetti fiscali dell'aumento di capitale.</p>
+</div>
+
+<script>
+(function(){
+  const BERKUS = [
+    {id:'idea', name:'Idea e valore del prodotto', risk:'Rischio di base',
+     desc:'Il problema delle filiere (costruzioni e altre) è reale e il gestionale con IA lo risolve meglio delle alternative.',
+     levels:['Solo idea','Problema validato con interviste','Proposta di valore chiara e documentata','Domanda dimostrata da più filiere'],
+     def:60},
+    {id:'proto', name:'Prototipo e tecnologia', risk:'Rischio tecnologico',
+     desc:'Quanto è avanzato il software: moduli funzionanti, modelli di IA, software registrato SIAE.',
+     levels:['Nessun prototipo','Mockup o demo','MVP funzionante','Prodotto in uso presso clienti pilota'],
+     def:35},
+    {id:'team', name:'Qualità del team', risk:'Rischio di esecuzione',
+     desc:'Competenze in IA, sviluppo software e conoscenza del settore costruzioni; ruoli coperti a tempo pieno.',
+     levels:['Fondatore singolo','Team parziale','Team completo tecnico + settore','Team con exit o esperienze rilevanti'],
+     def:50},
+    {id:'rel', name:'Relazioni strategiche', risk:'Rischio di mercato',
+     desc:'Accordi o lettere d\'intenti con imprese edili, consorzi, associazioni di categoria, partner tecnologici.',
+     levels:['Nessuna','Contatti avviati','Lettere d\'intenti firmate','Accordi di filiera o distribuzione'],
+     def:40},
+    {id:'sales', name:'Lancio e primi clienti', risk:'Rischio commerciale',
+     desc:'Piloti attivi, primi contratti o abbonamenti, segnali di ricavi ricorrenti.',
+     levels:['Nessun cliente','Piloti gratuiti','Primi clienti paganti','Ricavi ricorrenti in crescita'],
+     def:15}
+  ];
+  const SCORE = [
+    {id:'team', name:'Forza del team', w:30, def:110,
+     desc:'Rispetto ai team delle startup comparabili.'},
+    {id:'opp', name:'Dimensione dell\'opportunità', w:25, def:130,
+     desc:'Mercato delle filiere (costruzioni in primis) ampio e poco digitalizzato; vendita anche a singole aziende ed enti.'},
+    {id:'prod', name:'Prodotto e tecnologia', w:15, def:100,
+     desc:'Maturità e unicità della piattaforma di gestione con IA.'},
+    {id:'comp', name:'Ambiente competitivo', w:10, def:90,
+     desc:'Molti ERP e gestionali generici: sotto 100% se la concorrenza è forte, sopra se la nicchia è libera.'},
+    {id:'mkt', name:'Canali di vendita e partnership', w:10, def:100,
+     desc:'Accesso alle filiere tramite consorzi, associazioni, rivenditori.'},
+    {id:'more', name:'Necessità di ulteriori investimenti', w:5, def:90,
+     desc:'Sotto 100% se serviranno molti altri round prima dei ricavi.'},
+    {id:'other', name:'Altri fattori', w:5, def:100,
+     desc:'Agevolazioni da startup innovativa, bandi ottenuti, proprietà intellettuale.'}
+  ];
+
+  const KEY = 'nema-valutazione-v1';
+  const eur = new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+  const pct = v => (Math.round(v*10)/10).toLocaleString('it-IT') + '%';
+  const short = v => v >= 1e6 ? (Math.round(v/1e5)/10).toLocaleString('it-IT') + ' M€' : Math.round(v/1e3).toLocaleString('it-IT') + ' k€';
+  const $ = id => document.getElementById(id);
+
+  function defaults(){
+    const s = {berkusMax:400000, scoreBase:1200000, raise:300000, founders:100, b:{}, s:{}, bw:{}, sw:{}};
+    BERKUS.forEach(f => { s.b[f.id] = f.def; s.bw[f.id] = ''; });
+    SCORE.forEach(f => { s.s[f.id] = f.def; s.sw[f.id] = ''; });
+    return s;
+  }
+  let state = defaults();
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && saved.b && saved.s) state = Object.assign(defaults(), saved);
+  } catch(e) {}
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+
+  function levelFor(f, v){
+    const i = v < 25 ? 0 : v < 50 ? 1 : v < 75 ? 2 : 3;
+    return f.levels[i];
+  }
+
+  function buildBerkus(){
+    const host = $('berkusFactors'); host.innerHTML = '';
+    BERKUS.forEach(f => {
+      const el = document.createElement('div'); el.className = 'factor';
+      el.innerHTML =
+        '<div class="factor-head"><h3>' + f.name + '</h3><span class="num" id="bv-' + f.id + '"></span></div>' +
+        '<p class="desc"><span class="eyebrow">' + f.risk + '</span> · ' + f.desc + '</p>' +
+        '<input type="range" min="0" max="100" step="5" id="b-' + f.id + '" aria-label="' + f.name + '">' +
+        '<p class="level" id="bl-' + f.id + '"></p>' +
+        '<input type="text" class="why" id="bw-' + f.id + '" placeholder="Perché questo punteggio (facoltativo)">';
+      host.appendChild(el);
+      const r = el.querySelector('#b-' + f.id), w = el.querySelector('#bw-' + f.id);
+      r.value = state.b[f.id]; w.value = state.bw[f.id] || '';
+      r.addEventListener('input', () => { state.b[f.id] = +r.value; update(); });
+      w.addEventListener('input', () => { state.bw[f.id] = w.value; save(); });
+    });
+  }
+  function buildScore(){
+    const host = $('scoreFactors'); host.innerHTML = '';
+    SCORE.forEach(f => {
+      const el = document.createElement('div'); el.className = 'factor';
+      el.innerHTML =
+        '<div class="factor-head"><h3>' + f.name + ' <span class="muted num" style="font-weight:400">peso ' + f.w + '%</span></h3><span class="num" id="sv-' + f.id + '"></span></div>' +
+        '<p class="desc">' + f.desc + '</p>' +
+        '<input type="range" min="50" max="150" step="5" id="s-' + f.id + '" aria-label="' + f.name + '">' +
+        '<input type="text" class="why" id="sw-' + f.id + '" placeholder="Perché questo punteggio (facoltativo)">';
+      host.appendChild(el);
+      const r = el.querySelector('#s-' + f.id), w = el.querySelector('#sw-' + f.id);
+      r.value = state.s[f.id]; w.value = state.sw[f.id] || '';
+      r.addEventListener('input', () => { state.s[f.id] = +r.value; update(); });
+      w.addEventListener('input', () => { state.sw[f.id] = w.value; save(); });
+    });
+  }
+
+  function compute(){
+    const max = +state.berkusMax;
+    const bParts = BERKUS.map(f => max * state.b[f.id] / 100);
+    const berkus = bParts.reduce((a,c) => a + c, 0);
+    const wSum = SCORE.reduce((a,f) => a + f.w, 0);
+    const factor = SCORE.reduce((a,f) => a + (f.w/100) * (state.s[f.id]/100), 0);
+    const score = (+state.scoreBase || 0) * factor;
+    return {max, bParts, berkus, factor, score, wSum, mean:(berkus+score)/2};
+  }
+
+  function drawScale(c){
+    const host = $('scale');
+    const hi = Math.max(c.berkus, c.score, 1) * 1.25;
+    const step = hi > 4e6 ? 1e6 : hi > 2e6 ? 5e5 : 25e4;
+    const top = Math.ceil(hi / step) * step;
+    const x = v => (v / top * 100) + '%';
+    const lo = Math.min(c.berkus, c.score), hiV = Math.max(c.berkus, c.score);
+    let html = '<div class="bar"></div><div class="range" style="left:' + x(lo) + ';width:calc(' + x(hiV) + ' - ' + x(lo) + ')"></div>';
+    html += '<div class="marker b" style="left:' + x(c.berkus) + '" title="Berkus"></div>';
+    html += '<div class="marker s" style="left:' + x(c.score) + '" title="Scorecard"></div>';
+    html += '<div class="marker m" style="left:' + x(c.mean) + '" title="Media"></div>';
+    const n = Math.round(top / step);
+    const every = n > 8 ? 2 : 1;
+    for (let i = 0; i <= n; i += every){
+      const v = i * step;
+      html += '<span class="tick' + (i === n || i + every > n ? ' last' : '') + '" style="left:' + x(v) + '">' + (v === 0 ? '0' : short(v)) + '</span>';
+    }
+    host.innerHTML = html;
+  }
+
+  function update(){
+    const c = compute();
+    BERKUS.forEach((f,i) => {
+      $('bv-' + f.id).textContent = state.b[f.id] + '% · ' + eur.format(c.bParts[i]);
+      $('bl-' + f.id).textContent = 'Livello: ' + levelFor(f, state.b[f.id]);
+    });
+    SCORE.forEach(f => {
+      const v = state.s[f.id];
+      $('sv-' + f.id).textContent = v + '% · ' + (v === 100 ? 'nella media' : v > 100 ? 'sopra la media' : 'sotto la media');
+    });
+    $('berkusTotal').textContent = eur.format(c.berkus);
+    $('scoreTotal').textContent = eur.format(c.score);
+    $('sumBerkus').textContent = eur.format(c.berkus);
+    $('sumScore').textContent = eur.format(c.score);
+    $('sumMean').textContent = eur.format(c.mean);
+    $('sumBerkusSub').textContent = Math.round(c.berkus / (c.max*5) * 100) + '% del tetto di ' + short(c.max*5);
+    $('sumScoreSub').textContent = 'Media comparabili × ' + c.factor.toLocaleString('it-IT',{minimumFractionDigits:3,maximumFractionDigits:3});
+    const gap = c.mean > 0 ? Math.abs(c.berkus - c.score) / c.mean * 100 : 0;
+    $('gapNote').textContent = 'Forchetta: ' + eur.format(Math.min(c.berkus,c.score)) + ' – ' + eur.format(Math.max(c.berkus,c.score)) +
+      '. Scarto tra i metodi: ' + pct(gap) + (gap > 30 ? ' (alto: rivedete la media dei comparabili o i punteggi più ottimisti).' : ' (accettabile).');
+    const warn = $('weightsWarn');
+    warn.hidden = c.wSum === 100;
+    warn.textContent = 'I pesi sommano a ' + c.wSum + '% invece di 100%.';
+    drawScale(c);
+    renderRound(c);
+    save();
+  }
+
+  function renderRound(c){
+    const raise = Math.max(0, +state.raise || 0);
+    const f0 = Math.min(100, Math.max(0, +state.founders || 0));
+    const rows = [['Berkus', c.berkus], ['Scorecard', c.score], ['Media', c.mean]];
+    $('roundRows').innerHTML = rows.map(([n, pre]) => {
+      const post = pre + raise;
+      const q = post > 0 ? raise / post * 100 : 0;
+      const after = f0 * (1 - q/100);
+      const esito = q > 25 ? 'Diluizione eccessiva' : q < 10 ? 'Quota bassa per l\'investitore' : 'Nella fascia 10–25%';
+      return '<tr><td>' + n + '</td><td class="num">' + eur.format(pre) + '</td><td class="num">' + eur.format(post) +
+        '</td><td class="num">' + pct(q) + '</td><td class="num">' + pct(after) + '</td><td>' + esito + '</td></tr>';
+    }).join('');
+  }
+
+  function summaryText(){
+    const c = compute();
+    const L = [];
+    L.push('VALUTAZIONE PRE-MONEY NEMA AI');
+    L.push('');
+    L.push('Berkus: ' + eur.format(c.berkus) + ' (massimo per elemento ' + eur.format(c.max) + ')');
+    BERKUS.forEach((f,i) => L.push('  - ' + f.name + ': ' + state.b[f.id] + '% = ' + eur.format(c.bParts[i]) + (state.bw[f.id] ? ' | ' + state.bw[f.id] : '')));
+    L.push('Scorecard: ' + eur.format(c.score) + ' (media comparabili ' + eur.format(+state.scoreBase) + ' x ' + c.factor.toFixed(3) + ')');
+    SCORE.forEach(f => L.push('  - ' + f.name + ' (peso ' + f.w + '%): ' + state.s[f.id] + '%' + (state.sw[f.id] ? ' | ' + state.sw[f.id] : '')));
+    L.push('Media: ' + eur.format(c.mean));
+    const raise = +state.raise || 0;
+    L.push('');
+    L.push('Round da ' + eur.format(raise) + ':');
+    [['Berkus',c.berkus],['Scorecard',c.score],['Media',c.mean]].forEach(([n,pre]) => L.push('  - ' + n + ': quota investitore ' + pct(raise/(pre+raise)*100)));
+    return L.join('\n');
+  }
+
+  $('berkusMax').value = String(state.berkusMax);
+  $('scoreBase').value = state.scoreBase;
+  $('raise').value = state.raise;
+  $('founders').value = state.founders;
+  $('berkusMax').addEventListener('change', e => { state.berkusMax = +e.target.value; update(); });
+  $('scoreBase').addEventListener('input', e => { state.scoreBase = +e.target.value; update(); });
+  $('raise').addEventListener('input', e => { state.raise = +e.target.value; update(); });
+  $('founders').addEventListener('input', e => { state.founders = +e.target.value; update(); });
+
+  $('copyBtn').addEventListener('click', () => {
+    const text = summaryText();
+    const fb = $('copyFallback');
+    const fallback = () => { fb.hidden = false; fb.value = text; fb.focus(); fb.select(); $('status').textContent = 'Testo selezionato: copiatelo con Ctrl+C o Cmd+C.'; };
+    try {
+      navigator.clipboard.writeText(text).then(() => { fb.hidden = true; $('status').textContent = 'Riepilogo copiato.'; }, fallback);
+    } catch(e) { fallback(); }
+  });
+  $('resetBtn').addEventListener('click', () => {
+    state = defaults();
+    $('berkusMax').value = String(state.berkusMax); $('scoreBase').value = state.scoreBase;
+    $('raise').value = state.raise; $('founders').value = state.founders;
+    buildBerkus(); buildScore(); update();
+    $('status').textContent = 'Valori di esempio ripristinati.';
+  });
+
+  buildBerkus(); buildScore(); update();
+})();
+</script>
